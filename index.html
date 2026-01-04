@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>打地鼠游戏 - Whack-A-Mole</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #1a6d3b, #0f4c2f);
+            color: white;
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            max-width: 900px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            border-radius: 15px;
+            background-color: rgba(0, 0, 0, 0.2);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        h1 {
+            font-size: 3.2rem;
+            margin-bottom: 10px;
+            color: #ffd166;
+            text-shadow: 3px 3px 0 #cc5c00;
+            letter-spacing: 1px;
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            color: #b8f2e6;
+            margin-bottom: 10px;
+        }
+
+        .game-info {
+            display: flex;
+            justify-content: space-between;
+            background-color: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .score-box, .time-box, .level-box {
+            flex: 1;
+            min-width: 200px;
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+        }
+
+        .info-title {
+            font-size: 1rem;
+            color: #b8f2e6;
+            margin-bottom: 8px;
+        }
+
+        .info-value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #ffd166;
+        }
+
+        .game-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-gap: 20px;
+            margin-bottom: 30px;
+            perspective: 1000px;
+        }
+
+        .hole {
+            width: 150px;
+            height: 150px;
+            background-color: #5d4037;
+            border-radius: 50%;
+            position: relative;
+            overflow: hidden;
+            box-shadow: inset 0 10px 0 rgba(0, 0, 0, 0.5), 
+                        0 5px 10px rgba(0, 0, 0, 0.5);
+            transition: transform 0.2s;
+        }
+
+        .hole:hover {
+            transform: translateY(-5px);
+        }
+
+        .hole::after {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 30px;
+            background-color: #3e2723;
+            bottom: 0;
+            border-radius: 50%;
+        }
+
+        .mole {
+            width: 120px;
+            height: 120px;
+            background-color: #8d6e63;
+            border-radius: 50%;
+            position: absolute;
+            bottom: -100px;
+            left: 15px;
+            transition: bottom 0.3s;
+            cursor: pointer;
+            box-shadow: 0 5px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .mole.active {
+            bottom: 10px;
+        }
+
+        .mole.hit {
+            background-color: #ff7043;
+            animation: hitAnimation 0.3s;
+        }
+
+        .mole::before, .mole::after {
+            content: '';
+            position: absolute;
+            background-color: #5d4037;
+            border-radius: 50%;
+        }
+
+        .mole::before {
+            width: 40px;
+            height: 40px;
+            top: 20px;
+            left: 20px;
+        }
+
+        .mole::after {
+            width: 40px;
+            height: 40px;
+            top: 20px;
+            right: 20px;
+        }
+
+        .mole .eye {
+            position: absolute;
+            width: 15px;
+            height: 15px;
+            background-color: white;
+            border-radius: 50%;
+            top: 35px;
+        }
+
+        .mole .eye.left {
+            left: 30px;
+        }
+
+        .mole .eye.right {
+            right: 30px;
+        }
+
+        .mole .eye::after {
+            content: '';
+            position: absolute;
+            width: 7px;
+            height: 7px;
+            background-color: black;
+            border-radius: 50%;
+            top: 4px;
+            left: 4px;
+        }
+
+        .mole .nose {
+            position: absolute;
+            width: 25px;
+            height: 15px;
+            background-color: #5d4037;
+            border-radius: 50%;
+            top: 60px;
+            left: 47px;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        button {
+            padding: 15px 30px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .start-btn {
+            background-color: #4CAF50;
+            color: white;
+        }
+
+        .start-btn:hover {
+            background-color: #45a049;
+            transform: translateY(-3px);
+        }
+
+        .reset-btn {
+            background-color: #f44336;
+            color: white;
+        }
+
+        .reset-btn:hover {
+            background-color: #d32f2f;
+            transform: translateY(-3px);
+        }
+
+        .difficulty-selector {
+            background-color: #2196F3;
+            color: white;
+            display: flex;
+            align-items: center;
+            padding: 15px 20px;
+        }
+
+        select {
+            background: transparent;
+            border: none;
+            color: white;
+            font-size: 1.1rem;
+            margin-left: 10px;
+            cursor: pointer;
+        }
+
+        select option {
+            color: #333;
+        }
+
+        .instructions {
+            background-color: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            padding: 25px;
+            margin-top: 20px;
+            max-width: 800px;
+        }
+
+        .instructions h2 {
+            color: #ffd166;
+            margin-bottom: 15px;
+            font-size: 1.8rem;
+        }
+
+        .instructions ul {
+            list-style-type: none;
+            padding-left: 10px;
+        }
+
+        .instructions li {
+            margin-bottom: 10px;
+            font-size: 1.1rem;
+            line-height: 1.5;
+        }
+
+        .instructions i {
+            color: #ffd166;
+            margin-right: 10px;
+        }
+
+        footer {
+            margin-top: 30px;
+            text-align: center;
+            color: #b8f2e6;
+            font-size: 0.9rem;
+            padding: 20px;
+        }
+
+        @keyframes hitAnimation {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2.5rem;
+            }
+            
+            .hole {
+                width: 110px;
+                height: 110px;
+            }
+            
+            .mole {
+                width: 90px;
+                height: 90px;
+                left: 10px;
+            }
+            
+            .mole.active {
+                bottom: 5px;
+            }
+            
+            .mole .eye {
+                top: 25px;
+                width: 12px;
+                height: 12px;
+            }
+            
+            .mole .eye.left {
+                left: 22px;
+            }
+            
+            .mole .eye.right {
+                right: 22px;
+            }
+            
+            .mole .nose {
+                top: 45px;
+                left: 33px;
+                width: 20px;
+                height: 12px;
+            }
+            
+            button {
+                padding: 12px 20px;
+                font-size: 1rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .game-board {
+                grid-gap: 10px;
+            }
+            
+            .hole {
+                width: 90px;
+                height: 90px;
+            }
+            
+            .mole {
+                width: 70px;
+                height: 70px;
+                left: 10px;
+            }
+            
+            .mole .eye {
+                top: 20px;
+                width: 10px;
+                height: 10px;
+            }
+            
+            .mole .eye.left {
+                left: 18px;
+            }
+            
+            .mole .eye.right {
+                right: 18px;
+            }
+            
+            .mole .nose {
+                top: 35px;
+                left: 25px;
+                width: 15px;
+                height: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-paw"></i> 打地鼠游戏</h1>
+            <p class="subtitle">点击出现的地鼠来得分！游戏时间60秒</p>
+        </header>
+        
+        <div class="game-info">
+            <div class="score-box">
+                <div class="info-title">得分</div>
+                <div class="info-value" id="score">0</div>
+            </div>
+            <div class="time-box">
+                <div class="info-title">剩余时间</div>
+                <div class="info-value" id="time">60</div>
+            </div>
+            <div class="level-box">
+                <div class="info-title">难度等级</div>
+                <div class="info-value" id="level">普通</div>
+            </div>
+        </div>
+        
+        <div class="game-container">
+            <div class="game-board" id="game-board">
+                <!-- 地鼠洞将通过JavaScript生成 -->
+            </div>
+            
+            <div class="controls">
+                <button class="start-btn" id="start-btn">
+                    <i class="fas fa-play"></i> 开始游戏
+                </button>
+                <button class="reset-btn" id="reset-btn">
+                    <i class="fas fa-redo"></i> 重新开始
+                </button>
+                <div class="difficulty-selector">
+                    <i class="fas fa-sliders-h"></i> 难度：
+                    <select id="difficulty">
+                        <option value="easy">简单</option>
+                        <option value="normal" selected>普通</option>
+                        <option value="hard">困难</option>
+                        <option value="expert">专家</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+        
+        <div class="instructions">
+            <h2><i class="fas fa-info-circle"></i> 游戏说明</h2>
+            <ul>
+                <li><i class="fas fa-mouse-pointer"></i> <strong>目标：</strong>点击从洞里冒出来的地鼠来获得分数</li>
+                <li><i class="fas fa-star"></i> <strong>得分：</strong>每打中一只地鼠得10分</li>
+                <li><i class="fas fa-clock"></i> <strong>时间：</strong>游戏时间60秒，时间结束游戏停止</li>
+                <li><i class="fas fa-tachometer-alt"></i> <strong>难度：</strong>选择不同难度会影响地鼠出现速度和停留时间</li>
+                <li><i class="fas fa-mobile-alt"></i> <strong>设备支持：</strong>在电脑和手机上都可以玩</li>
+            </ul>
+        </div>
+        
+        <footer>
+            <p>打地鼠游戏 | 使用 HTML、CSS 和 JavaScript 制作 | 点击任意地鼠开始游戏！</p>
+        </footer>
+    </div>
+
+    <script>
+        // 游戏状态变量
+        let score = 0;
+        let timeLeft = 60;
+        let gameActive = false;
+        let gameTimer;
+        let moleTimer;
+        let difficulty = "normal";
+        
+        // 难度设置
+        const difficultySettings = {
+            easy: { showTime: 1500, hideTime: 1000, maxMoles: 1 },
+            normal: { showTime: 1200, hideTime: 800, maxMoles: 2 },
+            hard: { showTime: 900, hideTime: 600, maxMoles: 3 },
+            expert: { showTime: 700, hideTime: 400, maxMoles: 4 }
+        };
+        
+        // DOM元素
+        const gameBoard = document.getElementById('game-board');
+        const scoreElement = document.getElementById('score');
+        const timeElement = document.getElementById('time');
+        const levelElement = document.getElementById('level');
+        const startButton = document.getElementById('start-btn');
+        const resetButton = document.getElementById('reset-btn');
+        const difficultySelect = document.getElementById('difficulty');
+        
+        // 初始化游戏板 - 创建9个洞
+        function initGameBoard() {
+            gameBoard.innerHTML = '';
+            for (let i = 0; i < 9; i++) {
+                const hole = document.createElement('div');
+                hole.className = 'hole';
+                hole.dataset.index = i;
+                
+                const mole = document.createElement('div');
+                mole.className = 'mole';
+                mole.dataset.index = i;
+                
+                // 添加地鼠的眼睛和鼻子
+                const leftEye = document.createElement('div');
+                leftEye.className = 'eye left';
+                
+                const rightEye = document.createElement('div');
+                rightEye.className = 'eye right';
+                
+                const nose = document.createElement('div');
+                nose.className = 'nose';
+                
+                mole.appendChild(leftEye);
+                mole.appendChild(rightEye);
+                mole.appendChild(nose);
+                
+                // 点击地鼠事件
+                mole.addEventListener('click', hitMole);
+                
+                hole.appendChild(mole);
+                gameBoard.appendChild(hole);
+            }
+        }
+        
+        // 开始游戏
+        function startGame() {
+            if (gameActive) return;
+            
+            resetGame();
+            gameActive = true;
+            startButton.disabled = true;
+            startButton.innerHTML = '<i class="fas fa-pause"></i> 游戏中...';
+            
+            // 更新难度显示
+            levelElement.textContent = getDifficultyName(difficulty);
+            
+            // 开始计时器
+            gameTimer = setInterval(updateTimer, 1000);
+            
+            // 开始地鼠出现
+            startMoles();
+        }
+        
+        // 重置游戏
+        function resetGame() {
+            score = 0;
+            timeLeft = 60;
+            gameActive = false;
+            
+            scoreElement.textContent = score;
+            timeElement.textContent = timeLeft;
+            
+            clearInterval(gameTimer);
+            clearInterval(moleTimer);
+            
+            startButton.disabled = false;
+            startButton.innerHTML = '<i class="fas fa-play"></i> 开始游戏';
+            
+            // 隐藏所有地鼠
+            const moles = document.querySelectorAll('.mole');
+            moles.forEach(mole => {
+                mole.classList.remove('active');
+                mole.classList.remove('hit');
+            });
+        }
+        
+        // 更新计时器
+        function updateTimer() {
+            timeLeft--;
+            timeElement.textContent = timeLeft;
+            
+            if (timeLeft <= 0) {
+                endGame();
+            }
+        }
+        
+        // 开始地鼠出现逻辑
+        function startMoles() {
+            const settings = difficultySettings[difficulty];
+            
+            moleTimer = setInterval(() => {
+                if (!gameActive) return;
+                
+                // 随机选择地鼠出现
+                const activeMoles = document.querySelectorAll('.mole.active').length;
+                const maxMoles = settings.maxMoles;
+                
+                if (activeMoles < maxMoles) {
+                    // 随机选择一个不活跃的地鼠
+                    const inactiveMoles = Array.from(document.querySelectorAll('.mole:not(.active)'));
+                    if (inactiveMoles.length > 0) {
+                        const randomMole = inactiveMoles[Math.floor(Math.random() * inactiveMoles.length)];
+                        showMole(randomMole, settings.showTime);
+                    }
+                }
+            }, 500);
+        }
+        
+        // 显示地鼠
+        function showMole(mole, showTime) {
+            mole.classList.add('active');
+            mole.classList.remove('hit');
+            
+            // 设置地鼠自动隐藏
+            setTimeout(() => {
+                if (mole.classList.contains('active') && !mole.classList.contains('hit')) {
+                    mole.classList.remove('active');
+                }
+            }, showTime);
+        }
+        
+        // 击中地鼠
+        function hitMole(e) {
+            if (!gameActive) return;
+            
+            const mole = e.currentTarget;
+            
+            // 确保地鼠是活跃的且未被击中
+            if (mole.classList.contains('active') && !mole.classList.contains('hit')) {
+                mole.classList.add('hit');
+                mole.classList.remove('active');
+                
+                // 增加分数
+                score += 10;
+                scoreElement.textContent = score;
+                
+                // 播放击中音效（这里用振动代替，因为音效需要用户交互）
+                if (navigator.vibrate) {
+                    navigator.vibrate(50);
+                }
+                
+                // 短暂延迟后移除击中效果
+                setTimeout(() => {
+                    mole.classList.remove('hit');
+                }, 300);
+            }
+        }
+        
+        // 结束游戏
+        function endGame() {
+            gameActive = false;
+            clearInterval(gameTimer);
+            clearInterval(moleTimer);
+            
+            startButton.disabled = false;
+            startButton.innerHTML = '<i class="fas fa-play"></i> 开始游戏';
+            
+            // 显示游戏结束消息
+            setTimeout(() => {
+                alert(`游戏结束！\n你的得分：${score}\n${getGameMessage(score)}`);
+            }, 500);
+        }
+        
+        // 根据得分获取游戏消息
+        function getGameMessage(score) {
+            if (score >= 500) return "太厉害了！你是打地鼠大师！";
+            if (score >= 300) return "非常棒！你的反应速度很快！";
+            if (score >= 200) return "不错！继续努力！";
+            if (score >= 100) return "还可以，再多练习一下！";
+            return "加油！下次会更好！";
+        }
+        
+        // 获取难度名称
+        function getDifficultyName(difficulty) {
+            const names = {
+                easy: "简单",
+                normal: "普通",
+                hard: "困难",
+                expert: "专家"
+            };
+            return names[difficulty];
+        }
+        
+        // 事件监听
+        startButton.addEventListener('click', startGame);
+        resetButton.addEventListener('click', resetGame);
+        difficultySelect.addEventListener('change', function() {
+            difficulty = this.value;
+            levelElement.textContent = getDifficultyName(difficulty);
+        });
+        
+        // 页面加载时初始化游戏板
+        window.addEventListener('DOMContentLoaded', () => {
+            initGameBoard();
+            
+            // 添加键盘快捷键支持
+            document.addEventListener('keydown', (e) => {
+                if (e.code === 'Space' || e.code === 'Enter') {
+                    if (!gameActive) {
+                        startGame();
+                    }
+                }
+                
+                if (e.code === 'Escape') {
+                    resetGame();
+                }
+            });
+            
+            // 添加触摸设备支持
+            document.addEventListener('touchstart', function() {}, {passive: true});
+        });
+        
+        // 添加点击任意地鼠开始游戏的功能
+        document.addEventListener('click', function(e) {
+            if (e.target.classList.contains('mole') && !gameActive) {
+                startGame();
+            }
+        });
+    </script>
+</body>
+</html>
